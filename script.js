@@ -1,21 +1,14 @@
-﻿const DEFAULT_CODE = `#include <iostream>
-#include <vector>
-#include <string>
+const DEFAULT_CODE = `#include <iostream>
+using namespace std;
 
 int main() {
-    std::cout << "Ciao dal C++ Interpreter!" << std::endl;
-
-    std::vector<std::string> linguaggi = {"C++", "Web", "Terminale"};
-    std::cout << "Linguaggi in esecuzione: ";
-    for (size_t i = 0; i < linguaggi.size(); ++i) {
-        std::cout << linguaggi[i];
-        if (i + 1 < linguaggi.size()) std::cout << ", ";
-    }
-    std::cout << std::endl;
+    cout << "Ciao dal C++ Interpreter!" << endl;
 
     int somma = 0;
-    for (int i = 1; i <= 10; ++i) somma += i;
-    std::cout << "Somma da 1 a 10 = " << somma << std::endl;
+    for (int i = 1; i <= 10; i++) {
+        somma += i;
+    }
+    cout << "Somma da 1 a 10 = " << somma << endl;
 
     return 0;
 }
@@ -180,6 +173,196 @@ async function loadFromUrlParam() {
     }
 }
 
+function isLocalHost() {
+    const host = window.location.hostname;
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || window.location.protocol === 'file:';
+}
+
+function getRunEndpoints() {
+    const params = new URLSearchParams(window.location.search);
+    const custom = params.get('runner') || params.get('api');
+    const endpoints = [];
+    if (custom) endpoints.push(custom);
+    if (isLocalHost()) {
+        endpoints.push('http://localhost:2000/api/v2/execute');
+        endpoints.push('http://127.0.0.1:2000/api/v2/execute');
+    }
+    endpoints.push('https://wandbox.org/api/compile.json');
+    if (!isLocalHost()) {
+        endpoints.push('https://emkc.org/api/v2/piston/execute');
+    }
+    return [...new Set(endpoints)];
+}
+
+async function runWithPiston(endpoint, code, fileName) {
+    const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            language: 'c++',
+            version: '*',
+            files: [{ name: fileName, content: code }],
+            stdin: '',
+            args: [],
+            compile_timeout: 10000,
+            run_timeout: 5000,
+            compile_memory_limit: -1,
+            run_memory_limit: -1
+        })
+    });
+    if (!response.ok) {
+        const errText = await response.text().catch(() => '');
+        throw new Error('HTTP ' + response.status + (errText ? ': ' + errText.slice(0, 180) : ''));
+    }
+    const result = await response.json();
+    const compile = result.compile || {};
+    const run = result.run || result.run_stage || {};
+    const compileOutput = (compile.stdout || '') + (compile.stderr || '');
+    const compileFailed = compile.code !== undefined && compile.code !== null && compile.code !== 0 && compileOutput.trim() !== '';
+    return {
+        compileOutput,
+        compileFailed,
+        runOutput: (run.stdout || '') + (run.stderr || ''),
+        runCode: run.code,
+        runSignal: run.signal
+    };
+}
+
+async function runWithWandbox(endpoint, code) {
+    const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            code: code,
+            compiler: 'gcc-head',
+            options: 'warning,gnu++2b',
+            'compiler-option-raw': '-std=c++20',
+            save: false
+        })
+    });
+    if (!response.ok) {
+        const errText = await response.text().catch(() => '');
+        throw new Error('HTTP ' + response.status + (errText ? ': ' + errText.slice(0, 180) : ''));
+    }
+    const r = await response.json();
+    const compileOutput = (r.compiler_error || '') + (r.compiler_output || '');
+    const runOutput = (r.program_output || '') + (r.program_error || '');
+    const runCode = (r.status !== undefined && r.status !== null && r.status !== '') ? Number(r.status) : 0;
+    const compileFailed = !!((r.compiler_error || '').trim()) && !runOutput.trim() && runCode !== 0;
+    return {
+        compileOutput,
+        compileFailed,
+        runOutput,
+        runCode,
+        runSignal: r.signal || null
+    };
+}
+
+async function executeCodeRemote(code, fileName) {
+    const endpoints = getRunEndpoints();
+    let lastErr = null;
+    for (const endpoint of endpoints) {
+        try {
+            if (endpoint.indexOf('wandbox.org') !== -1) {
+                return await runWithWandbox(endpoint, code);
+            }
+            return await runWithPiston(endpoint, code, fileName);
+        } catch (err) {
+            lastErr = err;
+            continue;
+        }
+    }
+    throw lastErr || new Error('Nessun backend di esecuzione disponibile');
+}
+
+function runWithJSCPP(code) {
+    if (typeof JSCPP === 'undefined' || !JSCPP || typeof JSCPP.run !== 'function') {
+        const e = new Error('JSCPP non disponibile');
+        e.name = 'JSCPPUnavailable';
+        throw e;
+    }
+    let output = '';
+    let exitCode = 0;
+    const config = {
+        stdio: {
+            write: function (s) { output += String(s); }
+        },
+        unsigned_overflow: 'warn'
+    };
+    try {
+        const ret = JSCPP.run(code, '', config);
+        if (typeof ret === 'number') exitCode = ret;
+        else if (ret && typeof ret.v === 'number') exitCode = ret.v;
+        else exitCode = 0;
+        return { compileOutput: '', compileFailed: false, runOutput: output, runCode: exitCode, runSignal: null, engine: 'local' };
+    } catch (err) {
+        const msg = (err && (err.message || String(err))) || 'Errore sconosciuto';
+        const isSyntax = /syntax|parse|expected|unexpected|undeclared|not declared|no matching|redefinition|invalid|cannot convert|no member|ambiguous|token/i.test(msg);
+        if (isSyntax) {
+            return { compileOutput: msg, compileFailed: true, runOutput: '', runCode: 1, runSignal: null, engine: 'local' };
+        }
+        const wrapped = new Error(msg);
+        wrapped.name = 'JSCPPUnsupported';
+        throw wrapped;
+    }
+}
+
+function shouldFallbackToRemote(err) {
+    if (!err) return true;
+    if (err.name === 'JSCPPUnavailable' || err.name === 'JSCPPUnsupported') return true;
+    const msg = (err.message || String(err)).toLowerCase();
+    return msg.indexOf('not implemented') !== -1 || msg.indexOf('unsupported') !== -1 || msg.indexOf('does not support') !== -1;
+}
+
+function renderResult(result, fileName) {
+    const compileOutput = result.compileOutput || '';
+    const runOutput = result.runOutput || '';
+
+    terminalEl.innerHTML = '';
+    termLine('$ g++ -std=c++20 ' + fileName + ' -o program && ./program', 'cmd');
+    if (result.engine === 'local') {
+        termLine('[esecuzione locale nel browser]', 'sys');
+    } else if (result.engine === 'remote') {
+        termLine('[esecuzione remota]', 'sys');
+    }
+
+    if (result.compileFailed) {
+        termLine('', '');
+        termLine('[Errore di compilazione]', 'err');
+        termPrint(escapeHtml(compileOutput), 'err');
+        if (compileOutput && !compileOutput.endsWith('\n')) termPrint('\n');
+        setStatus('error', 'errore compilazione');
+        return;
+    }
+
+    if (compileOutput.trim()) {
+        termLine('', '');
+        termLine('[Avvisi compilazione]', 'sys');
+        termPrint(escapeHtml(compileOutput), 'sys');
+        if (!compileOutput.endsWith('\n')) termPrint('\n');
+    }
+
+    termLine('', '');
+    if (runOutput) {
+        termPrint(escapeHtml(runOutput));
+        if (!runOutput.endsWith('\n')) termPrint('\n');
+    } else {
+        termLine('(nessun output)', 'muted');
+    }
+
+    termLine('', '');
+    if (result.runCode === 0 || result.runCode === undefined || result.runCode === null) {
+        termLine('[Processo terminato con codice 0]', 'ok');
+        setStatus('success', 'completato');
+    } else if (result.runSignal) {
+        termLine('[Processo terminato dal segnale ' + result.runSignal + ']', 'err');
+        setStatus('error', 'terminato (' + result.runSignal + ')');
+    } else {
+        termLine('[Processo terminato con codice ' + result.runCode + ']', 'err');
+        setStatus('error', 'uscita ' + result.runCode);
+    }
+}
+
 async function runCode() {
     const code = editor.value;
     if (!code.trim()) {
@@ -193,82 +376,46 @@ async function runCode() {
     setStatus('running', 'in esecuzione...');
     terminalEl.innerHTML = '';
     termLine('$ g++ -std=c++20 ' + currentFileName + ' -o program && ./program', 'cmd');
-    termLine('Compilazione ed esecuzione in corso...', 'sys');
-    termLine('', '');
+    termLine('Esecuzione in corso...', 'sys');
 
     try {
-        const response = await fetch('https://emkc.org/api/v2/piston/execute', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                language: 'c++',
-                version: '*',
-                files: [{ name: currentFileName, content: code }],
-                stdin: '',
-                args: [],
-                compile_timeout: 10000,
-                run_timeout: 5000,
-                compile_memory_limit: -1,
-                run_memory_limit: -1
-            })
-        });
-
-        if (!response.ok) {
-            const errText = await response.text().catch(() => '');
-            throw new Error('API HTTP ' + response.status + (errText ? ': ' + errText.slice(0, 200) : ''));
+        let result = null;
+        let localError = null;
+        try {
+            result = runWithJSCPP(code);
+        } catch (err) {
+            localError = err;
         }
 
-        const result = await response.json();
+        if (result) {
+            renderResult(result, currentFileName);
+            return;
+        }
 
-        const compile = result.compile || {};
-        const run = result.run || {};
-
-        const compileOutput = (compile.stdout || '') + (compile.stderr || '');
-        const runOutput = (run.stdout || '') + (run.stderr || '');
+        if (localError && !shouldFallbackToRemote(localError)) {
+            throw localError;
+        }
 
         terminalEl.innerHTML = '';
         termLine('$ g++ -std=c++20 ' + currentFileName + ' -o program && ./program', 'cmd');
+        termLine('Interprete locale non adatto per questo codice, provo backend remoto...', 'sys');
+        termLine('', '');
 
-        if (compile.code !== 0 && compileOutput.trim()) {
-            termLine('', '');
-            termLine('[Errore di compilazione]', 'err');
-            termPrint(escapeHtml(compileOutput), 'err');
-            if (!compileOutput.endsWith('\n')) termPrint('\n');
-            setStatus('error', 'errore compilazione');
-        } else {
-            if (compileOutput.trim()) {
-                termLine('', '');
-                termLine('[Avvisi compilazione]', 'sys');
-                termPrint(escapeHtml(compileOutput), 'sys');
-                if (!compileOutput.endsWith('\n')) termPrint('\n');
-            }
-
-            termLine('', '');
-            if (runOutput) {
-                termPrint(escapeHtml(runOutput));
-                if (!runOutput.endsWith('\n')) termPrint('\n');
-            } else {
-                termLine('(nessun output)', 'muted');
-            }
-
-            termLine('', '');
-            if (run.code === 0) {
-                termLine('[Processo terminato con codice 0]', 'ok');
-                setStatus('success', 'completato');
-            } else if (run.signal) {
-                termLine('[Processo terminato dal segnale ' + run.signal + ']', 'err');
-                setStatus('error', 'terminato (' + run.signal + ')');
-            } else {
-                termLine('[Processo terminato con codice ' + run.code + ']', 'err');
-                setStatus('error', 'uscita ' + run.code);
-            }
-        }
+        const remote = await executeCodeRemote(code, currentFileName);
+        remote.engine = 'remote';
+        renderResult(remote, currentFileName);
     } catch (err) {
         terminalEl.innerHTML = '';
         termLine('$ g++ -std=c++20 ' + currentFileName + ' -o program && ./program', 'cmd');
         termLine('', '');
-        termLine('Errore durante l\'esecuzione: ' + err.message, 'err');
-        termLine('Controlla la connessione internet. L\'esecuzione usa l\'API pubblica Piston (emkc.org).', 'sys');
+        termLine("Errore durante l'esecuzione: " + (err && err.message ? err.message : String(err)), 'err');
+        if (isLocalHost()) {
+            termLine("L'interprete locale non supporta questo codice e nessun backend remoto e' disponibile.", 'sys');
+            termLine('Per codice avanzato avvia Piston su http://localhost:2000 oppure usa ?runner=URL_API_PISTON.', 'sys');
+        } else {
+            termLine("L'interprete locale non supporta questo codice e nessun backend pubblico e' raggiungibile.", 'sys');
+            termLine('Per codice avanzato puoi usare ?runner=URL_API_PISTON.', 'sys');
+        }
         setStatus('error', 'errore');
     } finally {
         runBtn.disabled = false;
