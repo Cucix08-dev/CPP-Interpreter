@@ -1,0 +1,55 @@
+/* Editor */
+.editor-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 460px;
+    background: var(--bg-panel-2);
+    overflow: hidden;
+}
+.editor-highlight,
+.editor {
+    margin: 0;
+    padding: 18px;
+    border: none;
+    outline: none;
+    width: 100%;
+    height: 100%;
+    min-height: 460px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.65;
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+    overflow-wrap: normal;
+    word-break: normal;
+    letter-spacing: normal;
+}
+.editor-highlight {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: #dce2f0;
+    background: transparent;
+    z-index: 1;
+    overflow: hidden;
+}
+.editor-highlight code { font-family: inherit; display: block; min-width: 100%; min-height: 100%; }
+.editor {
+    position: relative;
+    z-index: 2;
+    resize: none;
+    background: transparent;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: #f2f4f8;
+}
+.editor::placeholder { color: #555d70; -webkit-text-fill-color: #555d70; }
+.editor::selection { background: rgba(94, 225, 162, 0.22); }
+.tok-keyword { color: #c792ea; }
+.tok-type { color: #4dd0e1; }
+.tok-preproc { color: #ffcb6b; }
+.tok-string { color: #a5e075; }
+.tok-number { color: #f78c6c; }
+.tok-comment { color: #6f7a91; font-style: italic; }
+.tok-func { color: #82aaff; }

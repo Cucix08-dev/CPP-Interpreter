@@ -1,0 +1,65 @@
+﻿:root {
+    --bg: #000000;
+    --bg-panel: #000000;
+    --bg-panel-2: #000000;
+    --border: #2a2f3a;
+    --text: #e6e8ee;
+    --muted: #8b93a7;
+    --accent: #5ee1a2;
+    --accent-hover: #7af0b8;
+    --accent-dim: rgba(94, 225, 162, 0.12);
+    --danger: #ff6b6b;
+    --yellow: #f5c36a;
+    --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "Cascadia Code", "Fira Code", "Consolas", "Monaco", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    color: var(--text);
+    font-family: var(--font-ui);
+    background-color: #02040a;
+}
+
+body {
+    background-color: #02040a;
+    background-image:
+        radial-gradient(ellipse 90% 40% at 20% 15%, rgba(34, 255, 136, 0.13), transparent 70%),
+        radial-gradient(ellipse 70% 35% at 75% 20%, rgba(0, 230, 170, 0.11), transparent 68%),
+        radial-gradient(ellipse 60% 45% at 55% 60%, rgba(160, 80, 255, 0.10), transparent 72%),
+        radial-gradient(ellipse 50% 30% at 25% 70%, rgba(80, 200, 255, 0.07), transparent 70%),
+        radial-gradient(ellipse 55% 35% at 80% 75%, rgba(210, 70, 255, 0.07), transparent 72%),
+        linear-gradient(180deg, #01030a 0%, #040913 45%, #02050b 100%);
+    background-size: 180% 180%, 160% 160%, 190% 190%, 160% 160%, 170% 170%, 100% 100%;
+    background-attachment: fixed;
+    animation: aurora-boreale 24s ease-in-out infinite;
+}
+
+@keyframes aurora-boreale {
+    0% {
+        background-position: 0% 20%, 100% 10%, 50% 70%, 20% 75%, 80% 60%, 0% 0%;
+    }
+    33% {
+        background-position: 35% 35%, 65% 30%, 70% 50%, 40% 55%, 60% 75%, 0% 0%;
+    }
+    66% {
+        background-position: 70% 10%, 25% 40%, 30% 75%, 65% 80%, 30% 50%, 0% 0%;
+    }
+    100% {
+        background-position: 0% 20%, 100% 10%, 50% 70%, 20% 75%, 80% 60%, 0% 0%;
+    }
+}
+
+.app {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}

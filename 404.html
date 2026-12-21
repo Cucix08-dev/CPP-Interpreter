@@ -1,0 +1,30 @@
+﻿<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redirect...</title>
+  <script>
+    (function () {
+      var href = window.location.href;
+      var match = href.match(/^(https?:\/\/[^\/]+(?:\/[^\/?#]+)*?)\/(?:code=)(.+)$/i);
+      if (match) {
+        var base = match[1];
+        var code = match[2];
+        window.location.replace(base + '/?code=' + code);
+        return;
+      }
+      var q = href.match(/[?&](code|url|file)=.+/i);
+      if (q) {
+        var base2 = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/');
+        window.location.replace(base2 + window.location.search + window.location.hash);
+        return;
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        document.body.textContent = 'Pagina non trovata. Usa il formato: .../?code=URL_FILE_CPP';
+      });
+    })();
+  </script>
+</head>
+<body></body>
+</html>
