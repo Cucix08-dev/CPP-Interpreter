@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C++ Interpreter</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="brand">
+                <span class="logo">&lt;/&gt;</span>
+                <div>
+                    <h1>C++ Interpreter</h1>
+                    <p class="subtitle">Scrivi, carica ed esegui un file C++ nel browser</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <label class="btn btn-secondary" for="fileInput">
+                    <span>Carica .cpp</span>
+                    <input id="fileInput" type="file" accept=".cpp,.cc,.cxx,.c,.h,.hpp,.txt" hidden>
+                </label>
+                <button id="runBtn" class="btn btn-primary">Esegui ▶</button>
+            </div>
+        </header>
+
+        <main class="main">
+            <section class="panel editor-panel">
+                <div class="panel-bar">
+                    <div class="panel-title">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                        <span id="fileName" class="file-name">main.cpp</span>
+                    </div>
+                    <div class="panel-meta" id="sourceMeta">sorgente: locale</div>
+                </div>
+                <textarea id="editor" class="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            </section>
+
+            <section class="panel terminal-panel">
+                <div class="panel-bar">
+                    <div class="panel-title">
+                        <span class="term-icon">▣</span>
+                        <span class="file-name">Terminale</span>
+                    </div>
+                    <div class="panel-actions">
+                        <span id="status" class="status idle">pronto</span>
+                        <button id="clearBtn" class="btn-clear" title="Pulisci terminale">Pulisci</button>
+                    </div>
+                </div>
+                <pre id="terminal" class="terminal" aria-live="polite"><span class="muted">Il risultato del programma apparirà qui.</span></pre>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <span>Suggerimento: puoi aprire un file remoto con <code>?code=URL_DEL_FILE_CPP</code></span>
+            <span class="footer-right">Esecuzione tramite API Piston</span>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
