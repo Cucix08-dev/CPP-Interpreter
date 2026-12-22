@@ -24,6 +24,47 @@ function normalizeSourceUrl(url) {
     return u;
 }
 
+async function loadFromUrl(url) {
+    url = url.trim();
+    if (!/^https?:\/\//i.test(url)) {
+        if (/^[\w.-]+\.[a-z]{2,}\//i.test(url)) url = 'https://' + url;
+    }
+    const normalized = normalizeSourceUrl(url);
+    const name = fileNameFromUrl(normalized);
+    setStatus('running', 'caricamento...');
+    terminalEl.innerHTML = '';
+    termLine('$ fetch ' + url, 'cmd');
+    termLine('Caricamento file remoto...', 'sys');
+    try {
+        const res = await fetch(normalized, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);
+        const text = await res.text();
+        setEditorContent(text, name, 'remoto');
+        termLine('File caricato: ' + name, 'ok');
+        termLine('Premi "Esegui" per avviare il programma.', 'sys');
+        setStatus('idle', 'pronto');
+    } catch (err) {
+        if (normalized !== url) {
+            try {
+                termLine('Tentativo alternativo...', 'sys');
+                const res2 = await fetch(url, { cache: 'no-store' });
+                if (!res2.ok) throw new Error('HTTP ' + res2.status);
+                const text2 = await res2.text();
+                setEditorContent(text2, name, 'remoto');
+                termLine('File caricato: ' + name, 'ok');
+                termLine('Premi "Esegui" per avviare il programma.', 'sys');
+                setStatus('idle', 'pronto');
+                return;
+            } catch (err2) {}
+        }
+        setEditorContent(DEFAULT_CODE, 'main.cpp', 'locale (fallback)');
+        termLine('Errore nel caricamento del file remoto: ' + err.message, 'err');
+        termLine("Verifica che l'URL sia pubblico (per GitHub va bene anche il link /blob/...).", 'sys');
+        termLine('Caricato il file di esempio locale.', 'sys');
+        setStatus('error', 'errore caricamento');
+    }
+}
+
 async function loadFromUrlParam() {
     const params = new URLSearchParams(window.location.search);
     let codeUrl = params.get('code') || params.get('url') || params.get('file');
@@ -42,42 +83,5 @@ async function loadFromUrlParam() {
         setEditorContent(DEFAULT_CODE, 'main.cpp', 'locale');
         return;
     }
-    codeUrl = codeUrl.trim();
-    if (!/^https?:\/\//i.test(codeUrl)) {
-        if (/^[\w.-]+\.[a-z]{2,}\//i.test(codeUrl)) codeUrl = 'https://' + codeUrl;
-    }
-    const normalized = normalizeSourceUrl(codeUrl);
-    const name = fileNameFromUrl(normalized);
-    setStatus('running', 'caricamento...');
-    terminalEl.innerHTML = '';
-    termLine('$ fetch ' + codeUrl, 'cmd');
-    termLine('Caricamento file remoto...', 'sys');
-    try {
-        const res = await fetch(normalized, { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);
-        const text = await res.text();
-        setEditorContent(text, name, 'remoto');
-        termLine('File caricato: ' + name, 'ok');
-        termLine('Premi "Esegui" per avviare il programma.', 'sys');
-        setStatus('idle', 'pronto');
-    } catch (err) {
-        if (normalized !== codeUrl) {
-            try {
-                termLine('Tentativo alternativo...', 'sys');
-                const res2 = await fetch(codeUrl, { cache: 'no-store' });
-                if (!res2.ok) throw new Error('HTTP ' + res2.status);
-                const text2 = await res2.text();
-                setEditorContent(text2, name, 'remoto');
-                termLine('File caricato: ' + name, 'ok');
-                termLine('Premi "Esegui" per avviare il programma.', 'sys');
-                setStatus('idle', 'pronto');
-                return;
-            } catch (err2) {}
-        }
-        setEditorContent(DEFAULT_CODE, 'main.cpp', 'locale (fallback)');
-        termLine('Errore nel caricamento del file remoto: ' + err.message, 'err');
-        termLine("Verifica che l'URL sia pubblico (per GitHub va bene anche il link /blob/...).", 'sys');
-        termLine('Caricato il file di esempio locale.', 'sys');
-        setStatus('error', 'errore caricamento');
-    }
+    await loadFromUrl(codeUrl);
 }

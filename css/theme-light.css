@@ -19,12 +19,26 @@ html[data-theme="light"] {
 
 /* --- Body / background --- */
 html[data-theme="light"] body {
-    background-color: #f6f8fc;
-    background-image:
-        radial-gradient(ellipse 80% 35% at 25% 10%, rgba(13, 148, 136, 0.05), transparent 60%),
-        radial-gradient(ellipse 60% 25% at 75% 15%, rgba(99, 102, 241, 0.04), transparent 60%),
-        linear-gradient(180deg, #f6f8fc 0%, #eef2f7 100%);
+    background-color: #fff8e6;
+}
+
+html[data-theme="light"] body::before {
+    opacity: 0;
     animation: none;
+}
+
+html[data-theme="light"] body::after {
+    opacity: 1;
+    background-color: #fff8e6;
+    background-image:
+        radial-gradient(ellipse 90% 42% at 18% 14%, rgba(255, 252, 225, 0.98), transparent 70%),
+        radial-gradient(ellipse 75% 38% at 78% 18%, rgba(255, 214, 80, 0.72), transparent 68%),
+        radial-gradient(ellipse 65% 45% at 55% 62%, rgba(255, 170, 55, 0.42), transparent 72%),
+        radial-gradient(ellipse 50% 32% at 25% 72%, rgba(255, 246, 170, 0.88), transparent 72%),
+        radial-gradient(ellipse 55% 36% at 82% 76%, rgba(255, 190, 50, 0.48), transparent 74%),
+        linear-gradient(180deg, #fffef8 0%, #ffe992 45%, #ffd35f 100%);
+    background-size: 180% 180%, 160% 160%, 190% 190%, 160% 160%, 170% 170%, 100% 100%;
+    animation: aurora-tramonto 22s ease-in-out infinite;
 }
 
 /* --- Header / logo --- */
@@ -92,11 +106,10 @@ html[data-theme="light"] .terminal {
     color: #1e293b;
 }
 
-html[data-theme="light"] .terminal .muted { color: #94a3b8; }
-html[data-theme="light"] .terminal .cmd   { color: #1d4ed8; }
-html[data-theme="light"] .terminal .err   { color: #dc2626; }
-html[data-theme="light"] .terminal .sys   { color: #64748b; }
-html[data-theme="light"] .terminal .ok    { color: #0d9488; }
+html[data-theme="light"] .term-caret {
+    background: #1e293b;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.25);
+}
 
 /* --- Status badges --- */
 html[data-theme="light"] .status.idle {
@@ -146,6 +159,11 @@ html[data-theme="light"] .footer-right {
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     padding: 0;
     flex-shrink: 0;
+}
+.theme-toggle svg {
+    width: 20px;
+    height: 20px;
+    display: block;
 }
 html[data-theme="light"] .theme-toggle {
     color: #64748b;

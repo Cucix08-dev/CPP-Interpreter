@@ -1,8 +1,14 @@
 /* Terminal */
 .term-icon {
     color: var(--accent);
-    font-size: 14px;
     margin-right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.term-icon svg {
+    display: block;
 }
 
 .panel-actions {
@@ -35,8 +41,16 @@
 }
 .btn-clear:hover { color: var(--text); border-color: #3a4152; background: #1f2430; }
 
+.terminal-wrap {
+    flex: 1;
+    min-height: 460px;
+    display: flex;
+    position: relative;
+}
+
 .terminal {
     flex: 1;
+    width: 100%;
     margin: 0;
     padding: 18px;
     background: #000000;
@@ -48,14 +62,30 @@
     min-height: 460px;
     white-space: pre-wrap;
     word-wrap: break-word;
+    border: none;
+    outline: none;
+    resize: none;
+    caret-color: transparent;
 }
 
-.terminal .muted { color: #6a7285; }
-.terminal .prompt { color: var(--accent); }
-.terminal .cmd { color: #9ecbff; }
-.terminal .err { color: #ff8f8f; }
-.terminal .sys { color: #8b93a7; }
-.terminal .ok { color: #8fe8b8; }
+.term-caret {
+    position: absolute;
+    width: 0.65em;
+    height: 1.25em;
+    background: #d7dce6;
+    border-radius: 0;
+    pointer-events: none;
+    display: none;
+    z-index: 3;
+    animation: term-caret-blink 1s steps(1, end) infinite;
+}
+
+@keyframes term-caret-blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+
+.terminal::placeholder { color: #6a7285; }
 
 /* Footer */
 .footer {

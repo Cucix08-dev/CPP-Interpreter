@@ -1,4 +1,13 @@
 /* Editor */
+.file-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+.file-icon svg { display: block; }
+
 .editor-wrap {
     position: relative;
     flex: 1;

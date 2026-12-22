@@ -25,9 +25,14 @@ const fileNameEl = document.getElementById('fileName');
 const statusEl = document.getElementById('status');
 const sourceMetaEl = document.getElementById('sourceMeta');
 const terminalWrap = document.getElementById('terminalWrap');
+const termCaret = document.getElementById('termCaret');
+
+const TERM_PLACEHOLDER = '';
 
 let currentFileName = 'main.cpp';
 let pendingInputResolve = null;
 let collectedStdin = [];
-let termInput = null;
-let termInputRow = null;
+let termInputActive = false;
+let termInputStart = 0;
+let runSpinnerTimer = null;
+let runSpinnerFrame = 0;

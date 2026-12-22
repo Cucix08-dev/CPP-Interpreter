@@ -25,7 +25,46 @@ html, body {
     background-color: #02040a;
 }
 
+body,
+.header,
+.panel,
+.panel-bar,
+.btn,
+.btn-clear,
+.footer,
+.footer code,
+.theme-toggle,
+.logo,
+.status,
+.editor-wrap,
+.editor,
+.editor-highlight,
+.terminal {
+    transition:
+        background-color 0.45s ease,
+        color 0.45s ease,
+        border-color 0.45s ease,
+        box-shadow 0.45s ease;
+}
+
 body {
+    position: relative;
+    z-index: 0;
+    background-color: #02040a;
+}
+
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    transition: opacity 0.7s ease;
+}
+
+body::before {
+    opacity: 1;
     background-color: #02040a;
     background-image:
         radial-gradient(ellipse 90% 40% at 20% 15%, rgba(34, 255, 136, 0.13), transparent 70%),
@@ -35,8 +74,11 @@ body {
         radial-gradient(ellipse 55% 35% at 80% 75%, rgba(210, 70, 255, 0.07), transparent 72%),
         linear-gradient(180deg, #01030a 0%, #040913 45%, #02050b 100%);
     background-size: 180% 180%, 160% 160%, 190% 190%, 160% 160%, 170% 170%, 100% 100%;
-    background-attachment: fixed;
     animation: aurora-boreale 24s ease-in-out infinite;
+}
+
+body::after {
+    opacity: 0;
 }
 
 @keyframes aurora-boreale {
@@ -51,6 +93,21 @@ body {
     }
     100% {
         background-position: 0% 20%, 100% 10%, 50% 70%, 20% 75%, 80% 60%, 0% 0%;
+    }
+}
+
+@keyframes aurora-tramonto {
+    0% {
+        background-position: 10% 20%, 85% 15%, 50% 65%, 20% 75%, 80% 55%, 0% 0%;
+    }
+    33% {
+        background-position: 35% 35%, 60% 30%, 65% 45%, 45% 60%, 55% 75%, 0% 0%;
+    }
+    66% {
+        background-position: 65% 15%, 30% 40%, 35% 75%, 70% 80%, 30% 50%, 0% 0%;
+    }
+    100% {
+        background-position: 10% 20%, 85% 15%, 50% 65%, 20% 75%, 80% 55%, 0% 0%;
     }
 }
 
