@@ -22,13 +22,13 @@
     justify-content: center;
     width: 44px;
     height: 44px;
-    background: var(--accent-dim);
+    background: transparent;
     color: var(--accent);
     font-family: var(--font-mono);
     font-weight: 700;
     font-size: 18px;
     border-radius: 10px;
-    border: 1px solid rgba(94, 225, 162, 0.25);
+    border: 2px solid rgba(94, 225, 162, 0.25);
 }
 
 h1 {

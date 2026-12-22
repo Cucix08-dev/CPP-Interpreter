@@ -171,13 +171,39 @@ function renderResult(result, fileName) {
     }
 }
 
-function programNeedsInput(code) {
-    const stripped = code
+function stripCppCode(code) {
+    return (code || '')
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/\/\/.*$/gm, '')
         .replace(/"(?:\\.|[^"\\])*"/g, '')
         .replace(/'(?:\\.|[^'\\])*'/g, '');
-    return /\bcin\s*>>|\bgetline\s*\(|\bscanf\s*\(|\bgetchar\s*\(|\bfgetc\s*\(|\bgets\s*\(|\bcin\.get\s*\(|\bcin\.getline\s*\(/.test(stripped);
+}
+
+function programNeedsInput(code) {
+    return /\bcin\s*>>|\bgetline\s*\(|\bscanf\s*\(|\bgetchar\s*\(|\bfgetc\s*\(|\bgets\s*\(|\bcin\.get\s*\(|\bcin\.getline\s*\(/.test(stripCppCode(code));
+}
+
+function countExpectedInputOps(code) {
+    const stripped = stripCppCode(code);
+    let n = 0;
+    const cinMatches = stripped.match(/\bcin\s*(?:>>\s*[^;]+)+/g) || [];
+    for (const m of cinMatches) n += (m.match(/>>/g) || []).length;
+    n += (stripped.match(/\bgetline\s*\(/g) || []).length;
+    n += (stripped.match(/\bscanf\s*\(/g) || []).length;
+    n += (stripped.match(/\bgetchar\s*\(/g) || []).length;
+    n += (stripped.match(/\bfgetc\s*\(/g) || []).length;
+    n += (stripped.match(/\bgets\s*\(/g) || []).length;
+    n += (stripped.match(/\bcin\.get(?:line)?\s*\(/g) || []).length;
+    return n;
+}
+
+function firstInputBeforeOutput(code) {
+    const stripped = stripCppCode(code);
+    const inputIdx = stripped.search(/\bcin\s*>>|\bgetline\s*\(|\bscanf\s*\(|\bgetchar\s*\(|\bfgetc\s*\(|\bgets\s*\(|\bcin\.get(?:line)?\s*\(/);
+    const outIdx = stripped.search(/\bcout\s*<<|\bprintf\s*\(|\bputs\s*\(|\bputchar\s*\(|\bfprintf\s*\(/);
+    if (inputIdx === -1) return false;
+    if (outIdx === -1) return true;
+    return inputIdx < outIdx;
 }
 
 function needsMoreInputError(err) {
@@ -196,27 +222,63 @@ async function runInteractiveLocal(code, fileName) {
     termLine('[esecuzione locale nel browser]', 'sys');
     termLine('[programma interattivo: scrivi input nel terminale quando richiesto]', 'sys');
     termLine('', '');
-    for (let attempt = 0; attempt < 60; attempt++) {
+    const expected = Math.max(1, countExpectedInputOps(code));
+    let lastOutput = '';
+
+    if (firstInputBeforeOutput(code)) {
+        const first = await waitForTerminalInput('');
+        hideTermInput();
+        termPrint(escapeHtml(first) + '\n');
+        appendStdinLine(first);
+    }
+
+    for (let attempt = 0; attempt < 200; attempt++) {
         try {
             const result = runWithJSCPP(code, getCollectedStdin());
             if (result) {
+                const out = result.runOutput || '';
+                if (collectedStdin.length < expected && attempt < 199) {
+                    // JSCPP can return a completed run with default stdin; discard and ask for input.
+                    lastOutput = '';
+                    const line = await waitForTerminalInput('');
+                    hideTermInput();
+                    termPrint(escapeHtml(line) + '\n');
+                    appendStdinLine(line);
+                    continue;
+                }
+                let delta = out;
+                if (out.startsWith(lastOutput)) delta = out.slice(lastOutput.length);
+                if (delta) termPrint(escapeHtml(delta));
+                lastOutput = out;
                 hideTermInput();
-                result.engine = 'local';
-                renderResult(result, fileName);
+                termLine('', '');
+                const codeVal = (result.runCode === undefined || result.runCode === null) ? 0 : result.runCode;
+                termLine('[Processo terminato con codice ' + codeVal + ']', codeVal === 0 ? 'ok' : 'err');
+                setStatus(codeVal === 0 ? 'success' : 'error', codeVal === 0 ? 'completato' : 'uscita ' + codeVal);
                 return;
             }
         } catch (err) {
-            if (needsMoreInputError(err) && attempt < 59) {
-                const line = await waitForTerminalInput('input>');
+            if (needsMoreInputError(err) && attempt < 199) {
+                const out = (err && err.partialOutput) ? String(err.partialOutput) : '';
+                let delta = out;
+                if (out.startsWith(lastOutput)) delta = out.slice(lastOutput.length);
+                if (delta) termPrint(escapeHtml(delta));
+                lastOutput = out;
+                const line = await waitForTerminalInput('');
                 hideTermInput();
-                termLine(line, 'cmd');
+                termPrint(escapeHtml(line) + '\n');
                 appendStdinLine(line);
+                continue;
+            }
+            if (err && /syntax|parse|expected|unexpected|undeclared|not declared|no matching|redefinition|invalid|cannot convert|no member|ambiguous|token/i.test((err && err.message) || '')) {
+                hideTermInput();
                 terminalEl.innerHTML = '';
                 termLine('$ g++ -std=c++20 ' + fileName + ' -o program && ./program', 'cmd');
-                termLine('[esecuzione locale nel browser]', 'sys');
-                termLine('[input ricevuto, rieseguo con stdin aggiornato...]', 'sys');
                 termLine('', '');
-                continue;
+                termLine('[Errore di compilazione]', 'err');
+                termLine((err && err.message) || String(err), 'err');
+                setStatus('error', 'errore compilazione');
+                return;
             }
             throw err;
         }
@@ -231,39 +293,49 @@ async function runInteractiveRemote(code, fileName) {
     termLine('[esecuzione remota interattiva]', 'sys');
     termLine('[scrivi input nel terminale quando richiesto]', 'sys');
     termLine('', '');
+    const expected = Math.max(1, countExpectedInputOps(code));
     let lastOutput = '';
-    for (let attempt = 0; attempt < 30; attempt++) {
+
+    if (firstInputBeforeOutput(code)) {
+        const first = await waitForTerminalInput('');
+        hideTermInput();
+        termPrint(escapeHtml(first) + '\n');
+        appendStdinLine(first);
+    }
+
+    for (let attempt = 0; attempt < 60; attempt++) {
         const stdinText = getCollectedStdin();
         const result = await executeCodeRemote(code, fileName, stdinText);
         result.engine = 'remote';
         const out = (result.runOutput || '');
 
         if (result.compileFailed) { hideTermInput(); renderResult(result, fileName); return; }
-        if (result.runCode === 0) { hideTermInput(); renderResult(result, fileName); return; }
 
-        if (out && out !== lastOutput && out.startsWith(lastOutput)) {
-            const delta = out.slice(lastOutput.length);
+        // Don't accept a "successful" run when required stdin wasn't provided yet.
+        if (result.runCode === 0 && collectedStdin.length >= expected) {
+            hideTermInput();
+            let delta = out;
+            if (out.startsWith(lastOutput)) delta = out.slice(lastOutput.length);
             if (delta) termPrint(escapeHtml(delta));
-        } else if (out && attempt === 0) {
-            termPrint(escapeHtml(out));
-        } else if (out && out !== lastOutput) {
-            terminalEl.innerHTML = '';
-            termLine('$ g++ -std=c++20 ' + fileName + ' -o program && ./program', 'cmd');
-            termLine('[esecuzione remota interattiva]', 'sys');
             termLine('', '');
-            termPrint(escapeHtml(out));
+            termLine('[Processo terminato con codice 0]', 'ok');
+            setStatus('success', 'completato');
+            return;
+        }
+
+        // Show incremental output only after we have started providing inputs, or when
+        // output clearly comes after an input prompt in normal cases.
+        if (collectedStdin.length >= expected) {
+            let delta = out;
+            if (out.startsWith(lastOutput)) delta = out.slice(lastOutput.length);
+            if (delta) termPrint(escapeHtml(delta));
         }
         lastOutput = out;
 
-        const line = await waitForTerminalInput('input>');
+        const line = await waitForTerminalInput('');
         hideTermInput();
-        termLine(line, 'cmd');
+        termPrint(escapeHtml(line) + '\n');
         appendStdinLine(line);
-        terminalEl.innerHTML = '';
-        termLine('$ g++ -std=c++20 ' + fileName + ' -o program && ./program', 'cmd');
-        termLine('[esecuzione remota interattiva]', 'sys');
-        termLine('[input ricevuto, rieseguo...]', 'sys');
-        termLine('', '');
     }
     throw new Error('Troppi input richiesti.');
 }

@@ -1,3 +1,22 @@
+/* --- Theme toggle --- */
+const themeToggle = document.getElementById('themeToggle');
+
+function updateThemeIcon() {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    themeToggle.textContent = isLight ? '🌙' : '☀';
+}
+
+updateThemeIcon();
+
+themeToggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('cpp-interp-theme', next);
+    updateThemeIcon();
+});
+
+/* --- File input --- */
 fileInput.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;

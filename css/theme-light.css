@@ -1,0 +1,162 @@
+/* ========================================
+   C++ Interpreter — Light Theme
+   Attivato via html[data-theme="light"]
+   ======================================== */
+
+html[data-theme="light"] {
+    --bg: #f6f8fc;
+    --bg-panel: #ffffff;
+    --bg-panel-2: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --muted: #64748b;
+    --accent: #0d9488;
+    --accent-hover: #0f766e;
+    --accent-dim: rgba(13, 148, 136, 0.08);
+    --danger: #dc2626;
+    --yellow: #d97706;
+}
+
+/* --- Body / background --- */
+html[data-theme="light"] body {
+    background-color: #f6f8fc;
+    background-image:
+        radial-gradient(ellipse 80% 35% at 25% 10%, rgba(13, 148, 136, 0.05), transparent 60%),
+        radial-gradient(ellipse 60% 25% at 75% 15%, rgba(99, 102, 241, 0.04), transparent 60%),
+        linear-gradient(180deg, #f6f8fc 0%, #eef2f7 100%);
+    animation: none;
+}
+
+/* --- Header / logo --- */
+html[data-theme="light"] .logo {
+    border-color: rgba(13, 148, 136, 0.25);
+}
+
+/* --- Buttons --- */
+html[data-theme="light"] .btn-primary {
+    color: #ffffff;
+}
+
+html[data-theme="light"] .btn-secondary {
+    color: #1e293b;
+    border-color: #e2e8f0;
+}
+html[data-theme="light"] .btn-secondary:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+/* --- Panel bar --- */
+html[data-theme="light"] .panel-bar {
+    background: #f1f5f9;
+}
+
+html[data-theme="light"] .file-name {
+    color: #334155;
+}
+
+html[data-theme="light"] .panel-meta {
+    color: #94a3b8;
+}
+
+/* --- Editor --- */
+html[data-theme="light"] .editor-highlight {
+    color: #1e293b;
+}
+
+html[data-theme="light"] .editor {
+    caret-color: #1e293b;
+}
+
+html[data-theme="light"] .editor::placeholder {
+    color: #94a3b8;
+    -webkit-text-fill-color: #94a3b8;
+}
+
+html[data-theme="light"] .editor::selection {
+    background: rgba(13, 148, 136, 0.18);
+}
+
+/* Syntax highlighting — light mode */
+html[data-theme="light"] .tok-keyword   { color: #7c3aed; }
+html[data-theme="light"] .tok-type      { color: #0369a1; }
+html[data-theme="light"] .tok-preproc   { color: #b45309; }
+html[data-theme="light"] .tok-string    { color: #15803d; }
+html[data-theme="light"] .tok-number    { color: #c2410c; }
+html[data-theme="light"] .tok-comment   { color: #94a3b8; }
+html[data-theme="light"] .tok-func      { color: #1d4ed8; }
+
+/* --- Terminal --- */
+html[data-theme="light"] .terminal {
+    background: #fafbfd;
+    color: #1e293b;
+}
+
+html[data-theme="light"] .terminal .muted { color: #94a3b8; }
+html[data-theme="light"] .terminal .cmd   { color: #1d4ed8; }
+html[data-theme="light"] .terminal .err   { color: #dc2626; }
+html[data-theme="light"] .terminal .sys   { color: #64748b; }
+html[data-theme="light"] .terminal .ok    { color: #0d9488; }
+
+/* --- Status badges --- */
+html[data-theme="light"] .status.idle {
+    color: #64748b;
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+}
+
+/* --- Clear button --- */
+html[data-theme="light"] .btn-clear {
+    color: #64748b;
+    border-color: #e2e8f0;
+}
+html[data-theme="light"] .btn-clear:hover {
+    color: #1e293b;
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+/* --- Footer --- */
+html[data-theme="light"] .footer {
+    color: #94a3b8;
+}
+
+html[data-theme="light"] .footer code {
+    background: #eef2f7;
+    color: #64748b;
+}
+
+html[data-theme="light"] .footer-right {
+    color: #a1aec4;
+}
+
+/* --- Theme toggle button --- */
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    padding: 0;
+    flex-shrink: 0;
+}
+html[data-theme="light"] .theme-toggle {
+    color: #64748b;
+    border-color: #e2e8f0;
+}
+html[data-theme="light"] .theme-toggle:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+    border-color: #cbd5e1;
+}
+.theme-toggle:hover {
+    background: #1f2430;
+    color: var(--text);
+}
