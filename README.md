@@ -1,25 +1,24 @@
-# CPP-Interprete
+# CPP-Interpreter
 
-Un interprete ed editor C++ interattivo basato sul web, progettato per scrivere, testare ed eseguire codice C++ direttamente dal browser senza necessità di installazioni locali o compilatori esterni.
+An interactive web-based C++ interpreter and editor designed to write, test, and run C++ code directly in the browser without the need for local installations or external compilers.
 
-## Caratteristiche principali
+## Key Features
 
-- **Esecuzione diretta nel browser:** Scrivi ed esegui codice C++ al volo tramite un'interfaccia web leggera e reattiva.
-- **Zero dipendenze lato client:** Costruito interamente con tecnologie web standard (HTML, CSS e JavaScript), facile da ospitare su qualsiasi server statico o GitHub Pages.
-- **Interfaccia intuitiva:** Struttura pulita pensata per studenti, sviluppatori o chiunque voglia sperimentare rapidamente con la sintassi C++.
+- **Direct Browser Execution:** Write and run C++ code on the fly through a lightweight, responsive web interface.
+- **Zero Client-Side Dependencies:** Built entirely with standard web technologies (HTML, CSS, and JavaScript), making it easy to host on any static server or GitHub Pages.
+- **Intuitive Interface:** Clean layout designed for students, developers, or anyone looking to quickly experiment with C++ syntax.
 
-## Struttura del progetto
+## Project Structure
 
 ```text
 CPP-Interprete/
-├── css/            # Fogli di stile per l'interfaccia grafica
-├── js/             # Logica dell'interprete e gestione dell'esecuzione
-├── index.html      # Pagina principale dell'applicazione
-├── 404.html        # Pagina di errore personalizzata
-└── LICENSE         # Licenza MIT
+├── css/            # Stylesheets for the graphical interface
+├── js/             # Interpreter logic and execution handling
+├── index.html      # Main application page
+├── 404.html        # Custom error page
+└── LICENSE         # MIT License
 ```
 
+## License
 
-## Licenza
-
-Questo progetto è distribuito sotto la **Licenza MIT**. Consulta il file [LICENSE](LICENSE) per maggiori dettagli.
+This project is distributed under the **MIT License**. See the [LICENSE](LICENSE) file for more details.
